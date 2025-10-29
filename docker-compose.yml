@@ -1,0 +1,27 @@
+version: '3.8'
+services:
+  web:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - INFURA_URL=${INFURA_URL}
+      - CONTRACT_ADDRESS=${CONTRACT_ADDRESS}
+    depends_on:
+      - ganache
+
+  ganache:
+    image: trufflesuite/ganache-cli:latest
+    ports:
+      - "8545:8545"
+    command: ["-d", "--db", "/data", "--networkId", "5777"]
+
+  dns-server:
+    build: .
+    command: ["node", "dns-server.js"]
+    ports:
+      - "53:53/udp"
+    environment:
+      - INFURA_URL=${INFURA_URL}
+      - CONTRACT_ADDRESS=${CONTRACT_ADDRESS}

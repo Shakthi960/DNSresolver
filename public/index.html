@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blockchain DNS Resolver</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        header {
+            background: #2c3e50;
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+        
+        .logo {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+        
+        .subtitle {
+            opacity: 0.8;
+            font-size: 1.1rem;
+        }
+        
+        main {
+            padding: 2rem;
+        }
+        
+        .card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            border-left: 4px solid #3498db;
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+        
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        button:hover {
+            background: #2980b9;
+        }
+        
+        button:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+        }
+        
+        .result {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        
+        .error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        
+        .security-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .security-score {
+            font-weight: bold;
+            padding: 5px 10px;
+            border-radius: 20px;
+            color: white;
+        }
+        
+        .score-high { background: #27ae60; }
+        .score-medium { background: #f39c12; }
+        .score-low { background: #e74c3c; }
+        
+        .threats-list {
+            margin-top: 10px;
+            padding-left: 20px;
+        }
+        
+        .threats-list li {
+            color: #e74c3c;
+            margin-bottom: 5px;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 2rem;
+            background: #ecf0f1;
+            color: #7f8c8d;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">🔗 Blockchain DNS</div>
+            <div class="subtitle">Secure, Decentralized Domain Name System</div>
+        </header>
+        
+        <main>
+            <div class="card">
+                <h2>Register New Domain</h2>
+                <form id="registerForm">
+                    <div class="form-group">
+                        <label for="domain">Domain Name:</label>
+                        <input type="text" id="domain" placeholder="example.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="ip">IP Address:</label>
+                        <input type="text" id="ip" placeholder="192.168.1.1" required>
+                    </div>
+                    <button type="submit" id="registerBtn">Register Domain</button>
+                </form>
+                
+                <div id="securityCheck" class="result"></div>
+                <div id="registerResult" class="result"></div>
+            </div>
+            
+            <div class="card">
+                <h2>DNS Lookup</h2>
+                <form id="lookupForm">
+                    <div class="form-group">
+                        <label for="lookupDomain">Domain to Resolve:</label>
+                        <input type="text" id="lookupDomain" placeholder="Enter domain name" required>
+                    </div>
+                    <button type="submit">Lookup IP Address</button>
+                </form>
+                
+                <div id="lookupResult" class="result"></div>
+            </div>
+            
+            <div class="card">
+                <h2>Security Check</h2>
+                <form id="securityForm">
+                    <div class="form-group">
+                        <label for="securityDomain">Check Domain Security:</label>
+                        <input type="text" id="securityDomain" placeholder="Enter domain to check" required>
+                    </div>
+                    <button type="submit">Check Security</button>
+                </form>
+                
+                <div id="securityResult" class="result"></div>
+            </div>
+        </main>
+        
+        <footer>
+            <p>Blockchain DNS Resolver &copy; 2025 | Secure Web Browsing</p>
+        </footer>
+    </div>
+
+    <script>
+        // Form handlers
+        document.getElementById('registerForm').addEventListener('submit', registerDomain);
+        document.getElementById('lookupForm').addEventListener('submit', lookupDomain);
+        document.getElementById('securityForm').addEventListener('submit', checkSecurity);
+
+        async function registerDomain(e) {
+            e.preventDefault();
+            const btn = document.getElementById('registerBtn');
+            const domain = document.getElementById('domain').value;
+            const ip = document.getElementById('ip').value;
+            
+            btn.disabled = true;
+            btn.textContent = 'Checking Security...';
+
+            try {
+                // First check security
+                const securityResponse = await fetch(`/api/security-check/${domain}`);
+                const securityData = await securityResponse.json();
+                
+                displaySecurityCheck(securityData);
+                
+                if (!securityData.isSafe) {
+                    throw new Error('Domain failed security check');
+                }
+
+                btn.textContent = 'Registering on Blockchain...';
+                
+                // Register domain
+                const response = await fetch('/api/register-domain', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ domain, ipAddress: ip })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showResult('registerResult', 'success', 
+                        `Domain registered successfully! Transaction: ${result.transactionHash}`);
+                } else {
+                    throw new Error(result.error);
+                }
+            } catch (error) {
+                showResult('registerResult', 'error', error.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Register Domain';
+            }
+        }
+
+        async function lookupDomain(e) {
+            e.preventDefault();
+            const domain = document.getElementById('lookupDomain').value;
+            
+            try {
+                const response = await fetch(`/api/resolve/${domain}`);
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                const resultDiv = document.getElementById('lookupResult');
+                resultDiv.innerHTML = `
+                    <strong>Domain:</strong> ${data.domain}<br>
+                    <strong>IP Address:</strong> ${data.ipAddress}<br>
+                    <strong>Verified:</strong> ${data.isVerified ? '✅ Yes' : '❌ No'}<br>
+                    <strong>Security Score:</strong> ${data.securityScore}<br>
+                    <strong>Active:</strong> ${data.isActive ? '✅ Yes' : '❌ No'}
+                `;
+                resultDiv.className = 'result success';
+                resultDiv.style.display = 'block';
+            } catch (error) {
+                showResult('lookupResult', 'error', error.message);
+            }
+        }
+
+        async function checkSecurity(e) {
+            e.preventDefault();
+            const domain = document.getElementById('securityDomain').value;
+            
+            try {
+                const response = await fetch(`/api/security-check/${domain}`);
+                const data = await response.json();
+                
+                displaySecurityCheck(data);
+            } catch (error) {
+                showResult('securityResult', 'error', error.message);
+            }
+        }
+
+        function displaySecurityCheck(data) {
+            const resultDiv = document.getElementById('securityResult');
+            const score = parseInt(data.securityScore);
+            let scoreClass = 'score-low';
+            
+            if (score >= 70) scoreClass = 'score-high';
+            else if (score >= 40) scoreClass = 'score-medium';
+            
+            let threatsHTML = '';
+            if (data.threats && data.threats.length > 0) {
+                threatsHTML = `
+                    <strong>Threats Detected:</strong>
+                    <ul class="threats-list">
+                        ${data.threats.map(threat => `<li>${threat}</li>`).join('')}
+                    </ul>
+                `;
+            }
+            
+            resultDiv.innerHTML = `
+                <div class="security-indicator">
+                    <strong>Security Status:</strong> 
+                    <span class="security-score ${scoreClass}">${data.isSafe ? 'SAFE' : 'UNSAFE'}</span>
+                    <span class="security-score ${scoreClass}">Score: ${data.securityScore}</span>
+                </div>
+                ${threatsHTML}
+                <div style="margin-top: 10px;">
+                    <strong>Checked:</strong> ${new Date(data.timestamp).toLocaleString()}
+                </div>
+            `;
+            
+            resultDiv.className = `result ${data.isSafe ? 'success' : 'error'}`;
+            resultDiv.style.display = 'block';
+        }
+
+        function showResult(elementId, type, message) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = `result ${type}`;
+            element.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
